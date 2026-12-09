@@ -1,14 +1,10 @@
-import os
-from pathlib import Path
+import secrets
+from fastapi import Header, HTTPException
+from .config import APP_TOKEN
 
-APP_TOKEN = os.getenv("APP_TOKEN", "")
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
-COMPAT_BASE_URL = os.getenv("OPENAI_COMPAT_BASE_URL", "")
-COMPAT_API_KEY = os.getenv("OPENAI_COMPAT_API_KEY", "")
-COMPAT_MODEL = os.getenv("OPENAI_COMPAT_MODEL", "")
-EXPORT_DIR = Path(os.getenv("EXPORT_DIR", "./data/exports")).resolve()
-MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "30"))
-EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+async def require_token(authorization: str = Header(default="")):
+    if not APP_TOKEN:
+        raise HTTPException(503, "Máy chủ chưa cấu hình APP_TOKEN")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not secrets.compare_digest(token, APP_TOKEN):
+        raise HTTPException(401, "Token không hợp lệ")
