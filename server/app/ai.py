@@ -36,7 +36,7 @@ async def ask(provider: str, prompt: str) -> str:
 
 def parse_deck(raw: str, topic: str, slide_count: int) -> dict:
     text = raw.strip()
-    text = re.sub(r"^\`\`\`(?:json)?\\s*|\\s*\`\`\`$", "", text, flags=re.I)
+    text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.I)
     data = json.loads(text)
     slides = data.get("slides")
     if not isinstance(slides, list) or not slides:
