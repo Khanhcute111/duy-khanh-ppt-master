@@ -16,6 +16,7 @@ class CreateRequest(BaseModel):
     provider: str = Field(default="gemini")
     slide_count: int = Field(default=10, ge=4, le=20)
     style: str = Field(default="modern", max_length=40)
+    transition: str = Field(default="morph", pattern="^(morph|fade|push|wipe|split|cover|mixed)$")
     audience: str = Field(default="Phổ thông", max_length=200)
 
 @app.get("/")
