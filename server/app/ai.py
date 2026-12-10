@@ -28,8 +28,8 @@ async def ask(provider: str, prompt: str) -> str:
         if not config.GEMINI_API_KEY:
             raise ValueError("Chưa cấu hình GEMINI_API_KEY trên Render.")
         model = (config.GEMINI_MODEL or "").strip()
-        if not model:
-            model = "gemini-2.5-flash"
+        if not model or model == "gemini-2.5-flash":
+            model = "gemini-3.5-flash-lite"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         payload = {
             "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
