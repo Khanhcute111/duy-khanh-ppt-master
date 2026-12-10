@@ -43,7 +43,7 @@ Nội dung cần có tiêu đề, các gạch đầu dòng ngắn, ghi chú thuy
         deck = parse_deck(raw, req.topic, req.slide_count)
         deck_id = uuid.uuid4().hex
         path = config.EXPORT_DIR / f"{deck_id}.pptx"
-        await create_demo_deck(deck, path, req.style)
+        await create_demo_deck(deck, path, req.style, req.transition)
         return {"id": deck_id, "title": deck["title"], "file": f"/api/decks/{deck_id}/download", "slides": deck["slides"]}
     except Exception as e:
         detail = str(e)
