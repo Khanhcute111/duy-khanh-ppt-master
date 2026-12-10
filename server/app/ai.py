@@ -23,20 +23,29 @@ async def ask(provider: str, prompt: str) -> str:
             r = await client.post(base.rstrip("/") + "/chat/completions", headers=headers, json=body)
             r.raise_for_status()
             return r.json()["choices"][0]["message"]["content"]
+
     if provider == "gemini":
         if not config.GEMINI_API_KEY:
             raise ValueError("Chưa cấu hình GEMINI_API_KEY trên Render.")
-        # Gemini 2.5 Flash is no longer available to some new API users;\n        # transparently upgrade the legacy default to the currently suggested model.\n        model = config.GEMINI_MODEL.strip()\n        if model in ("", "gemini-2.5-flash"):\n            model = "gemini-3.5-flash-lite"\n        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        payload = {"systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]}, "contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}}
+        model = (config.GEMINI_MODEL or "").strip()
+        if not model:
+            model = "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        payload = {
+            "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"},
+        }
         async with httpx.AsyncClient(timeout=180) as client:
             r = await client.post(url, params={"key": config.GEMINI_API_KEY}, json=payload)
             r.raise_for_status()
             return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+
     raise ValueError("Nhà cung cấp không được hỗ trợ.")
 
 def parse_deck(raw: str, topic: str, slide_count: int) -> dict:
     text = raw.strip()
-    text = re.sub(r"^\`\`\`(?:json)?\s*|\s*\`\`\`$", "", text, flags=re.I)
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text, flags=re.I)
     data = json.loads(text)
     slides = data.get("slides")
     if not isinstance(slides, list) or not slides:
@@ -51,7 +60,15 @@ def parse_deck(raw: str, topic: str, slide_count: int) -> dict:
             continue
         if not isinstance(bullets, list):
             bullets = [str(bullets)]
-        cleaned.append({"title": title, "bullets": [str(x).strip()[:500] for x in bullets[:5] if str(x).strip()], "notes": str(item.get("notes", ""))[:2000]})
+        cleaned.append({
+            "title": title,
+            "bullets": [str(x).strip()[:500] for x in bullets[:5] if str(x).strip()],
+            "notes": str(item.get("notes", ""))[:2000],
+        })
     if not cleaned:
         raise ValueError("Không có slide nào hợp lệ.")
-    return {"title": str(data.get("title") or topic)[:180], "subtitle": str(data.get("subtitle") or "Tạo bởi DUY KHÁNH PPT MASTER")[:240], "slides": cleaned}
+    return {
+        "title": str(data.get("title") or topic)[:180],
+        "subtitle": str(data.get("subtitle") or "Tạo bởi DUY KHÁNH PPT MASTER")[:240],
+        "slides": cleaned,
+    }
