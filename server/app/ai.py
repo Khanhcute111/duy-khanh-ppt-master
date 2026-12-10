@@ -26,7 +26,7 @@ async def ask(provider: str, prompt: str) -> str:
     if provider == "gemini":
         if not config.GEMINI_API_KEY:
             raise ValueError("Chưa cấu hình GEMINI_API_KEY trên Render.")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent"
+        # Gemini 2.5 Flash is no longer available to some new API users;\n        # transparently upgrade the legacy default to the currently suggested model.\n        model = config.GEMINI_MODEL.strip()\n        if model in ("", "gemini-2.5-flash"):\n            model = "gemini-3.5-flash-lite"\n        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         payload = {"systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]}, "contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"}}
         async with httpx.AsyncClient(timeout=180) as client:
             r = await client.post(url, params={"key": config.GEMINI_API_KEY}, json=payload)
